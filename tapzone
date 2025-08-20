@@ -1,0 +1,100 @@
+import SpriteKit
+
+class GameScene: SKScene {
+    
+    var ball: SKShapeNode!
+    var targetZone: SKShapeNode!
+    var scoreLabel: SKLabelNode!
+    var gameOverLabel: SKLabelNode?
+    
+    var angle: CGFloat = 0
+    var score = 0
+    var gameIsActive = true
+    
+    override func didMove(to view: SKView) {
+        backgroundColor = .black
+        
+        // Create score label
+        scoreLabel = SKLabelNode(text: "Score: 0")
+        scoreLabel.fontName = "AvenirNext-Bold"
+        scoreLabel.fontSize = 40
+        scoreLabel.fontColor = .white
+        scoreLabel.position = CGPoint(x: frame.midX, y: frame.maxY - 100)
+        addChild(scoreLabel)
+        
+        // Create rotating ball
+        ball = SKShapeNode(circleOfRadius: 15)
+        ball.fillColor = .cyan
+        ball.position = positionOnCircle(angle: angle, radius: 120)
+        addChild(ball)
+        
+        // Create target zone
+        targetZone = SKShapeNode(path: UIBezierPath(arcCenter: .zero, radius: 130, startAngle: 0, endAngle: .pi/6, clockwise: true).cgPath)
+        targetZone.strokeColor = .clear
+        targetZone.fillColor = .systemRed
+        targetZone.zRotation = CGFloat.random(in: 0...(2 * .pi))
+        targetZone.position = CGPoint(x: frame.midX, y: frame.midY)
+        addChild(targetZone)
+        
+        // Center point for rotation
+        ball.zPosition = 1
+    }
+    
+    override func update(_ currentTime: TimeInterval) {
+        guard gameIsActive else { return }
+        
+        angle += 0.02
+        let radius: CGFloat = 120
+        ball.position = positionOnCircle(angle: angle, radius: radius)
+        ball.position.x += frame.midX
+        ball.position.y += frame.midY
+    }
+    
+    func positionOnCircle(angle: CGFloat, radius: CGFloat) -> CGPoint {
+        let x = cos(angle) * radius
+        let y = sin(angle) * radius
+        return CGPoint(x: x, y: y)
+    }
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard gameIsActive else {
+            restartGame()
+            return
+        }
+        
+        let ballInScene = ball.position
+        let converted = convert(ballInScene, to: targetZone)
+        
+        if targetZone.contains(converted) {
+            score += 1
+            scoreLabel.text = "Score: \(score)"
+            moveTargetZone()
+        } else {
+            endGame()
+        }
+    }
+    
+    func moveTargetZone() {
+        let newAngle = CGFloat.random(in: 0...(2 * .pi))
+        let rotate = SKAction.rotate(toAngle: newAngle, duration: 0.3, shortestUnitArc: true)
+        targetZone.run(rotate)
+    }
+    
+    func endGame() {
+        gameIsActive = false
+        gameOverLabel = SKLabelNode(text: "Game Over! Tap to Restart")
+        gameOverLabel?.fontName = "AvenirNext-Bold"
+        gameOverLabel?.fontSize = 30
+        gameOverLabel?.fontColor = .red
+        gameOverLabel?.position = CGPoint(x: frame.midX, y: frame.midY)
+        addChild(gameOverLabel!)
+    }
+    
+    func restartGame() {
+        score = 0
+        angle = 0
+        scoreLabel.text = "Score: 0"
+        gameOverLabel?.removeFromParent()
+        gameIsActive = true
+    }
+}
